@@ -1,0 +1,31 @@
+DRAGONBASE - CORRECCION DE PRUEBA DE INFORMES SEGUROS
+
+Contenido del paquete:
+- app/main.py
+- tests/test_api_integration.py
+- tests/test_secure_report_context_contract.py
+
+Aplicacion:
+1. Cierra DragonBase si esta ejecutandose.
+2. Extrae este ZIP en la raiz de DragonBase_Native_PG19.
+3. Permite reemplazar esos archivos cuando Windows lo solicite.
+4. Ejecuta las pruebas desde la raiz del proyecto:
+   python -m pytest -q
+
+Cambios:
+- La validacion del correo del propietario y destinatario ocurre antes de
+  consultar la disponibilidad SMTP. Una solicitud con el mismo correo debe
+  devolver HTTP 422 aun cuando SMTP no este configurado.
+- La solicitud valida sigue requiriendo que SMTP este configurado antes de
+  crear y liberar el informe.
+- La prueba de integracion usa credenciales SMTP ficticias de CI y sustituye
+  la funcion de envio por un mock; no se conecta a un servidor real ni envia
+  correos.
+
+No modifica PostgreSQL, migraciones, archivos .env ni datos de usuarios.
+
+Validacion realizada en esta copia:
+- Compilacion Python de los archivos modificados: aprobada.
+- Pruebas de contrato del contexto de informes: 4 aprobadas.
+- Revision estatica de orden de validacion SMTP: aprobada.
+- La suite completa de integracion PostgreSQL no se ejecuto en este entorno.

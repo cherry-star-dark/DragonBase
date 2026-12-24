@@ -1,0 +1,6 @@
+﻿DragonBase - ActualizaciÃ³n integrada: Portal multiusuario + Centro de actividades y pruebas
+Fecha: 2026-12-23 09:15:01
+Carpeta: C:\Users\Leona\Downloads\DragonBase_Native_PG19\DragonBase_Native_PG19
+Archivos instalados: 12
+Respaldos: se crearon archivos .bak antes de reemplazar archivos existentes.
+Base de datos, migraciones, credenciales, secretos y datos: sin cambios.

@@ -1,0 +1,30 @@
+DragonBase 0.9.2.1 - Fix de carga del módulo Informes
+
+DIAGNÓSTICO
+El paquete 0.9.2 incluye la interfaz real de informes en frontend/dragonbase-modules.js y sus rutas API en app/main.py, pero el Studio del usuario sigue mostrando la pantalla de fallback del render original. Esto suele indicar que el navegador o el servidor está sirviendo archivos frontend antiguos o en caché.
+
+ARCHIVOS A REEMPLAZAR en la carpeta DragonBase_Native_PG19:
+- frontend/DragonBase.html
+- frontend/dragonbase-modules.js
+- app/main.py
+
+No reemplazar .env, .venv, base de datos ni migraciones. No ejecutar migraciones.
+
+PASOS
+1. Detener DragonBase API con Ctrl+C.
+2. Hacer copia de los tres archivos actuales.
+3. Copiar los tres archivos del parche respetando las carpetas.
+4. Iniciar DragonBase con INICIAR_DRAGONBASE.bat.
+5. Abrir una ventana PowerShell aparte y ejecutar:
+
+$h = Invoke-WebRequest 'http://127.0.0.1:8765/' -UseBasicParsing
+$m = Invoke-WebRequest 'http://127.0.0.1:8765/dragonbase-modules.js?v=0.9.2.1' -UseBasicParsing
+"HTML report version: $($h.Content.Contains('dragonbase-modules.js?v=0.9.2.1'))"
+"Reports page code: $($m.Content.Contains('async function reportsPage'))"
+"Module marker: $($m.Content.Contains('DragonBaseModulesBuild'))"
+
+Los tres resultados deben ser True.
+6. En el navegador presionar Ctrl+F5 y abrir Operación > Informes y documentos.
+7. La pantalla correcta debe mostrar el formulario de empresa, título, periodo, destinatario, clasificación, tabla, columnas, fechas, resumen, límite de filas, botón Generar y descargar PDF e historial.
+
+No compartir la llave de administración ni contraseñas.

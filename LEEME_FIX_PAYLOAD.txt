@@ -1,0 +1,33 @@
+DragonBase — corrección del error HTTP 422 «payload: Field required»
+
+Contenido:
+  app/main.py  (archivo completo, basado en la reparación Secure Reports anterior)
+
+CAUSA CONFIRMADA EN EL CÓDIGO:
+El endpoint de solicitud estaba declarado así:
+  def request_secure_project_report(project_id, payload: SecureReportCreate,
+                                    runtime_context: dict[str, Any] | None = None)
+
+FastAPI interpreta el modelo Pydantic `payload` y el parámetro `dict` opcional
+`runtime_context` como dos campos del cuerpo JSON. Por eso generaba un esquema
+que exigía un objeto exterior con la propiedad `payload`. Sin embargo, el
+frontend envía correctamente el objeto SecureReportCreate directamente.
+La validación fallaba antes de ejecutar la función y antes de llegar a SMTP.
+
+CORRECCIÓN:
+Se elimina runtime_context de la firma del endpoint administrativo y se deja
+que _generate_project_report use su valor predeterminado None. Este endpoint
+está protegido por X-DragonBase-Key y no es un endpoint de runtime público.
+La generación compartida sigue aceptando runtime_context en sus otros usos.
+
+INSTALACIÓN:
+1. Detén Uvicorn / DragonBase.
+2. Haz copia de seguridad de app/main.py.
+3. Extrae este ZIP y sustituye SOLO app/main.py.
+4. Reinicia DragonBase para que Uvicorn cargue el código actualizado.
+5. En DevTools > Network, solicita de nuevo el informe. La ruta debe responder
+   sin el 422 de payload. Si aparece otro error, registra status y detail JSON.
+
+No cambia .env, credenciales SMTP, frontend, esquema SQL ni datos PostgreSQL.
+Este parche corrige la validación del cuerpo HTTP; por sí solo no demuestra la
+recepción del correo, que debe validarse con el envío real desde el formulario.

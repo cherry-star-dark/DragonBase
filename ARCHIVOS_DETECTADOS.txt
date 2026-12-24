@@ -1,0 +1,18 @@
+Archivos que aparecieron en el informe de pytest de esta revisión:
+
+.github.zip
+PROBAR_PORTAL_Y_CENTRO.bat.20261223-091501.bak
+app/main.py.bak
+docs/ACTUALIZACION_INTEGRADA.md.20261223-091501.bak
+docs/CENTRO_ACTIVIDADES_Y_PRUEBAS.md.20261223-091501.bak
+docs/PORTAL_MULTIUSUARIO_Y_PRUEBAS.md.20261223-091501.bak
+docs/RESULTADOS_Y_LIMITES.md.20261223-091501.bak
+docs/RESULTADO_VALIDACION_CENTRO_PRUEBAS.txt.20261223-091501.bak
+frontend/DragonBase.html.20261223-091501.bak
+frontend/dragonbase-bridge.js.20261223-091501.bak
+frontend/dragonbase-modules.js.20261223-091501.bak
+scripts/run-integrated-validation.ps1.20261223-091501.bak
+tests/test_activities_tests_ui.py.20261223-091501.bak
+tests/test_platform_portal_contract.py.20261223-091501.bak
+
+El workflow también elimina cualquier otro .bak y cualquier archivo de entorno local no permitido que encuentre en el repositorio.

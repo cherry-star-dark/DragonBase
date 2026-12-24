@@ -1,0 +1,20 @@
+DRAGONBASE - CORRECCION DE INFORMES SEGUROS
+
+Esta actualizacion corrige el error `runtime_context` en la solicitud publica de informes seguros y la prueba local que rechazaba un `.env.txt` ignorado.
+
+INSTALACION
+1. Cierra DragonBase Studio.
+2. Extrae este ZIP en Descargas.
+3. Ejecuta APLICAR_CORRECCION_INFORMES.bat.
+4. Presiona Enter para usar la carpeta sugerida o pega la ruta de tu DragonBase.
+5. El instalador crea respaldos en backups\correccion_informes_FECHA antes de sustituir archivos.
+6. Reinicia DragonBase.
+
+PRUEBAS
+Desde la carpeta principal de DragonBase ejecuta:
+  .\PROBAR_CORRECCION_REPORTES.bat
+
+El informe queda en reportes_pruebas. Las pruebas omitidas no se consideran aprobadas.
+
+SEGURIDAD
+No borres ni compartas `.env.txt`. La actualizacion no lo lee, modifica ni copia. No modifica PostgreSQL, migraciones ni datos. No ejecutes otra vez la migracion 005.

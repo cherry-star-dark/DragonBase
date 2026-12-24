@@ -1,0 +1,7 @@
+DRAGONBASE 0.10.0 · ACTUALIZACIÓN DE STUDIO Y WINDOWS MSI
+
+Esta versión conecta pantallas de Studio a endpoints reales, agrega diagnóstico seguro de configuración, catálogo de funciones SQL y extensiones, métricas por tabla, manejo de estados vacíos/errores en Storage y protección contra callbacks Realtime obsoletos.
+
+La publicación para Windows se realiza como MSI con WiX 7 mediante GitHub Actions. El launcher gráfico está incluido en el MSI. No es un instalador autocontenido de PostgreSQL ni Python: el equipo destino requiere PostgreSQL 19 x64 y Python 3.15 x64.
+
+Consulte README.md, RELEASE_NOTES_0.10.0.md, docs/ESTADO_FUNCIONES.md, docs/ESTADO_EMPAQUETADO.md y docs/INSTALACION_WINDOWS_PC.md.

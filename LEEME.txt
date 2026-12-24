@@ -1,0 +1,30 @@
+DragonBase - Corrección de comprobación de readiness
+
+CAUSA
+El endpoint /api/v1/ready responde HTTP 200 con el contrato actual:
+  {"status":"ready","postgresql_major":19,"multi_tenant":true}
+Pero el iniciador anterior esperaba el contrato antiguo:
+  status=online y un campo postgresql que comenzara con 19.
+Por eso Uvicorn iniciaba y respondía 200, pero el lanzador seguía esperando
+hasta declarar erróneamente que la API no había iniciado.
+
+ARCHIVOS DEL PARCHE
+- scripts/start-native.ps1
+- scripts/smoke-test.ps1
+
+INSTALACIÓN
+Extrae manteniendo las carpetas y copia/sustituye esos dos archivos en la
+instalación DragonBase que ya utilizas. No reemplaces app/main.py ni la
+migración SQL. No ejecutes de nuevo la migración 005: ya fue aplicada y
+validada en tu PostgreSQL.
+
+PRUEBA
+1. Asegúrate de que el servidor que pudo quedar iniciado por la ejecución
+   anterior esté detenido antes de arrancar otra instancia.
+2. Ejecuta INICIAR_DRAGONBASE.bat.
+3. Debe informar que DragonBase está en línea en PostgreSQL 19 y abrir Studio.
+4. Ejecuta PRUEBA_PLATAFORMA.bat o scripts\smoke-test.ps1 solo cuando la API
+   esté activa y revisa el resultado.
+
+Este parche corrige la condición de comprobación del iniciador. No cambia
+credenciales, datos, la migración 005 ni las políticas de acceso.
