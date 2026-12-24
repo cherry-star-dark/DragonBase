@@ -1,0 +1,181 @@
+name: DragonBase PostgreSQL 19 - Windows only
+
+on:
+  push:
+    branches: [main, master, develop]
+    tags: ['v0.10.*', 'v1.*']
+  pull_request:
+    branches: [main, master, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dragonbase-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend-integration:
+    name: Backend integration + PostgreSQL 19 (Windows)
+    runs-on: windows-latest
+    env:
+      DB_ADMIN_URL: postgresql://postgres:ci-root-password-not-for-production@127.0.0.1:5432/dragonbase_control
+      CI_APP_PASSWORD: ci-app-password-not-for-production
+      CI_PROVISIONER_PASSWORD: ci-provisioner-password-not-for-production
+      DATABASE_URL: postgresql://dragonbase_app:ci-app-password-not-for-production@127.0.0.1:5432/dragonbase_control
+      DRAGONBASE_PROVISIONER_URL: postgresql://dragonbase_provisioner:ci-provisioner-password-not-for-production@127.0.0.1:5432/postgres
+      DRAGONBASE_CONTROL_SCHEMA: control
+      DRAGONBASE_ADMIN_KEY: ci-only-admin-key-not-for-production
+      DRAGONBASE_ROLE_SECRET: ci-role-secret-0123456789abcdef0123456789abcdef
+      DRAGONBASE_JWT_SECRET: ci-jwt-secret-0123456789abcdef0123456789abcdef
+      DRAGONBASE_API_KEY_PEPPER: ci-api-pepper-0123456789abcdef0123456789abcdef
+      DRAGONBASE_CORS_ORIGINS: http://127.0.0.1:8765,http://localhost:8765
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.15.3'
+          cache: pip
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - name: Install PostgreSQL 19 on Windows runner
+        shell: pwsh
+        run: |
+          choco install postgresql19 --version=19.0.1 --yes --no-progress --params "/Password:ci-root-password-not-for-production /Port:5432"
+          if ($LASTEXITCODE -ne 0) { throw "Chocolatey failed to install PostgreSQL 19 (exit $LASTEXITCODE)." }
+
+          $pgService = Get-Service -Name 'postgresql-x64-19' -ErrorAction Stop
+          if ($pgService.Status -ne 'Running') {
+            Start-Service -Name 'postgresql-x64-19'
+          }
+
+          $pgBin = Join-Path $env:ProgramFiles 'PostgreSQL\19\bin'
+          $pgReady = Join-Path $pgBin 'pg_isready.exe'
+          $createdb = Join-Path $pgBin 'createdb.exe'
+          if (-not (Test-Path $pgReady) -or -not (Test-Path $createdb)) {
+            throw "PostgreSQL 19 command-line tools were not found in $pgBin."
+          }
+          $env:Path = "$pgBin;$env:Path"
+          Add-Content -Path $env:GITHUB_PATH -Value $pgBin
+
+          $ready = $false
+          for ($i = 0; $i -lt 40; $i++) {
+            & $pgReady -h 127.0.0.1 -p 5432 -U postgres
+            if ($LASTEXITCODE -eq 0) { $ready = $true; break }
+            Start-Sleep -Seconds 3
+          }
+          if (-not $ready) { throw 'PostgreSQL 19 did not become ready on 127.0.0.1:5432.' }
+
+          $env:PGPASSWORD = 'ci-root-password-not-for-production'
+          & $createdb -h 127.0.0.1 -p 5432 -U postgres dragonbase_control
+          if ($LASTEXITCODE -ne 0) { throw 'Could not create the isolated dragonbase_control CI database.' }
+          Remove-Item Env:PGPASSWORD
+
+      - name: Configure isolated runner paths
+        shell: pwsh
+        run: |
+          $storage = Join-Path $env:RUNNER_TEMP 'dragonbase-storage'
+          $backups = Join-Path $env:RUNNER_TEMP 'dragonbase-backups'
+          New-Item -ItemType Directory -Force -Path $storage, $backups | Out-Null
+          "DRAGONBASE_STORAGE_PATH=$storage" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "DRAGONBASE_BACKUP_PATH=$backups" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Install test dependencies
+        run: python -m pip install -r requirements-dev.txt
+
+      - name: Bootstrap isolated PostgreSQL 19
+        run: python scripts/bootstrap_ci.py
+
+      - name: Compile Python modules
+        run: python -m compileall -q app tests scripts packaging/windows
+
+      - name: Check JavaScript syntax
+        shell: pwsh
+        run: |
+          node --check frontend/dragonbase-bridge.js
+          node --check frontend/dragonbase-modules.js
+          python -c "import re,pathlib; s=pathlib.Path('frontend/platform.html').read_text(encoding='utf-8'); m=re.search(r'<script>(.*?)</script>',s,re.S); assert m, 'inline script not found'; pathlib.Path('platform-check.js').write_text(m.group(1),encoding='utf-8')"
+          node --check platform-check.js
+          node --check sdk/dragonbase-admin.mjs
+          node --check sdk/dragonbase-js.mjs
+          node --check sdk/dragonbase-cli.mjs
+
+      - name: Validate Windows project and workflow
+        run: python scripts/validate_project.py
+
+      - name: Run unit and PostgreSQL integration tests
+        run: python -m pytest -q tests
+
+  windows-installer:
+    name: Build Windows Installer (MSI)
+    runs-on: windows-latest
+    needs: backend-integration
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Python for launcher build
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          cache: pip
+
+      - name: Set up .NET SDK for WiX 7
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Build signed-off MSI source package
+        shell: pwsh
+        run: .\packaging\windows\build-msi.ps1
+
+      - name: Generate MSI verification manifest
+        shell: pwsh
+        run: |
+          $msiPath = 'packaging/windows/output/DragonBaseSetup-0.10.0-x64.msi'
+          $manifestPath = 'packaging/windows/output/DragonBaseSetup-0.10.0-x64-VERIFICATION.txt'
+          $msi = Get-Item -LiteralPath $msiPath -ErrorAction Stop
+          $hash = Get-FileHash -LiteralPath $msi.FullName -Algorithm SHA256
+          @(
+            'DragonBase Windows MSI verification'
+            "File: $($msi.Name)"
+            "SizeBytes: $($msi.Length)"
+            "SHA256: $($hash.Hash)"
+            "GeneratedUTC: $([DateTime]::UtcNow.ToString('o'))"
+          ) | Set-Content -LiteralPath $manifestPath -Encoding utf8
+          if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) {
+            throw 'No se pudo generar el manifiesto de verificación del MSI.'
+          }
+
+      - name: Upload Windows MSI installer
+        uses: actions/upload-artifact@v7
+        with:
+          name: DragonBase-Windows-MSI-PG19
+          path: packaging/windows/output/DragonBaseSetup-0.10.0-x64.msi
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload MSI verification manifest
+        uses: actions/upload-artifact@v7
+        with:
+          name: DragonBase-Windows-MSI-PG19-Verification
+          path: packaging/windows/output/DragonBaseSetup-0.10.0-x64-VERIFICATION.txt
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish GitHub Release with MSI
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: packaging/windows/output/DragonBaseSetup-0.10.0-x64.msi
+          generate_release_notes: true
