@@ -1,0 +1,106 @@
+name: dragonbase
+
+services:
+  db:
+    image: postgres:19-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: dragonbase_control
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run CONFIGURAR_DRAGONBASE_SERVER.sh first}
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?Missing DB_APP_PASSWORD}
+      DB_PROVISIONER_PASSWORD: ${DB_PROVISIONER_PASSWORD:?Missing DB_PROVISIONER_PASSWORD}
+    volumes:
+      # PostgreSQL 18+ uses a versioned PGDATA below /var/lib/postgresql.
+      - dragonbase_pgdata:/var/lib/postgresql
+      - ../../database:/opt/dragonbase/database:ro
+      - ./postgres-init/10-dragonbase-bootstrap.sh:/docker-entrypoint-initdb.d/10-dragonbase-bootstrap.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d dragonbase_control"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 15s
+    shm_size: 256mb
+    networks:
+      - dragonbase_net
+
+  dragonbase:
+    image: dragonbase-engine:0.9.2
+    build:
+      context: ../..
+      dockerfile: packaging/server/Dockerfile
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://dragonbase_app:${DB_APP_PASSWORD}@db:5432/dragonbase_control
+      DRAGONBASE_PROVISIONER_URL: postgresql://dragonbase_provisioner:${DB_PROVISIONER_PASSWORD}@db:5432/postgres
+      DRAGONBASE_CONTROL_SCHEMA: control
+      DRAGONBASE_ADMIN_KEY: ${DRAGONBASE_ADMIN_KEY:?Missing DRAGONBASE_ADMIN_KEY}
+      DRAGONBASE_ROLE_SECRET: ${DRAGONBASE_ROLE_SECRET:?Missing DRAGONBASE_ROLE_SECRET}
+      DRAGONBASE_JWT_SECRET: ${DRAGONBASE_JWT_SECRET:?Missing DRAGONBASE_JWT_SECRET}
+      DRAGONBASE_API_KEY_PEPPER: ${DRAGONBASE_API_KEY_PEPPER:?Missing DRAGONBASE_API_KEY_PEPPER}
+      DRAGONBASE_REPORT_MASTER_KEY: ${DRAGONBASE_REPORT_MASTER_KEY:?Missing DRAGONBASE_REPORT_MASTER_KEY}
+      DRAGONBASE_PUBLIC_URL: ${DRAGONBASE_PUBLIC_URL:?Missing DRAGONBASE_PUBLIC_URL}
+      DRAGONBASE_ENV: ${DRAGONBASE_ENV:-local}
+      DRAGONBASE_ALLOWED_HOSTS: ${DRAGONBASE_ALLOWED_HOSTS:-localhost,127.0.0.1}
+      DRAGONBASE_SMTP_HOST: ${DRAGONBASE_SMTP_HOST:-}
+      DRAGONBASE_SMTP_PORT: ${DRAGONBASE_SMTP_PORT:-587}
+      DRAGONBASE_SMTP_USER: ${DRAGONBASE_SMTP_USER:-}
+      DRAGONBASE_SMTP_PASSWORD: ${DRAGONBASE_SMTP_PASSWORD:-}
+      DRAGONBASE_SMTP_FROM: ${DRAGONBASE_SMTP_FROM:-}
+      DRAGONBASE_SMTP_SSL: ${DRAGONBASE_SMTP_SSL:-false}
+      DRAGONBASE_SQL_TIMEOUT_MS: ${DRAGONBASE_SQL_TIMEOUT_MS:-15000}
+      DRAGONBASE_MAX_ROWS: ${DRAGONBASE_MAX_ROWS:-500}
+      DRAGONBASE_MAX_UPLOAD_BYTES: ${DRAGONBASE_MAX_UPLOAD_BYTES:-26214400}
+      DRAGONBASE_CORS_ORIGINS: ${DRAGONBASE_CORS_ORIGINS:?Missing DRAGONBASE_CORS_ORIGINS}
+      DRAGONBASE_STORAGE_PATH: /var/lib/dragonbase/storage
+      DRAGONBASE_BACKUP_PATH: /var/lib/dragonbase/backups
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      # Local admin access only. Public traffic goes through Caddy/HTTPS.
+      - "127.0.0.1:8765:8765"
+    volumes:
+      - dragonbase_storage:/var/lib/dragonbase/storage
+      - ./server-data/backups:/var/lib/dragonbase/backups:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8765/api/v1/ready', timeout=4).read()"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+    networks:
+      - dragonbase_net
+
+  caddy:
+    image: caddy:2-alpine
+    profiles: ["https"]
+    restart: unless-stopped
+    environment:
+      DRAGONBASE_DOMAIN: ${DRAGONBASE_DOMAIN:?Set a real DNS domain for HTTPS}
+      ACME_EMAIL: ${ACME_EMAIL:?Set an email for ACME notifications}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      dragonbase:
+        condition: service_healthy
+    networks:
+      - dragonbase_net
+
+networks:
+  dragonbase_net:
+    driver: bridge
+
+volumes:
+  dragonbase_pgdata:
+  dragonbase_storage:
+  caddy_data:
+  caddy_config:

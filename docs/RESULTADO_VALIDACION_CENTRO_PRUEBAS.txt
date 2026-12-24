@@ -1,0 +1,30 @@
+DRAGONBASE — RESULTADO DE VALIDACIÓN DEL PAQUETE
+Fecha: 23-12-2026
+Alcance: copia de trabajo extraída de DragonBase_Native_PG19_Multiusuario_0.9.3.zip e integrada con esta actualización.
+
+RESULTADOS
+- Suite pytest: 34 PASSED, 3 SKIPPED.
+- scripts/validate_project.py: PASS.
+- python -m compileall -q app tests: PASS.
+- node --check frontend/dragonbase-bridge.js: PASS.
+- node --check frontend/dragonbase-modules.js: PASS.
+- Sintaxis de los 3 bloques JavaScript inline de frontend/DragonBase.html: PASS.
+- Integridad del archivo ZIP: PASS (unzip -t sin errores).
+
+MOTIVOS DE LAS 3 PRUEBAS OMITIDAS
+1. tests/test_openapi_contracts.py: requiere el controlador de ejecución psycopg.
+2. tests/test_api_integration.py: faltan DATABASE_URL, DRAGONBASE_PROVISIONER_URL, DRAGONBASE_ADMIN_KEY, DRAGONBASE_ROLE_SECRET, DRAGONBASE_JWT_SECRET y DRAGONBASE_API_KEY_PEPPER.
+3. tests/test_api_integration.py: faltan las mismas variables de entorno de integración.
+
+FALLO CONOCIDO
+- scripts/frontend_mock_test.py: FAILED en la línea 78.
+- Aserción: esperaba encontrar el texto PostgreSQL en el contenido de .topstatus.
+- La causa no quedó determinada y este fallo no se declara corregido.
+
+LÍMITES DE ESTA VALIDACIÓN
+- Se validó una copia de trabajo, no la instalación de DragonBase en la PC del usuario.
+- No se estableció conexión con la base PostgreSQL real del usuario.
+- No se crearon cuentas ni organizaciones reales.
+- No se verificó aislamiento entre dos cuentas conectadas desde dispositivos distintos.
+- Las comprobaciones automáticas de la nueva pantalla son solicitudes GET de solo lectura; las pruebas manuales siguen pendientes.
+- Las pruebas SKIPPED no cuentan como aprobadas.

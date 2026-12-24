@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><title>DragonBase · Acceso seguro a informes</title>
+<style>
+:root{color-scheme:dark;--red:#e11d2e;--bg:#09090d;--panel:#14141b;--line:#2b2b35;--text:#f2f2f5;--muted:#a1a1ad}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 0,#241018 0,#09090d 48%);font:14px system-ui,Segoe UI,sans-serif;color:var(--text);min-height:100vh;display:grid;place-items:center;padding:24px}
+main{width:min(520px,100%);background:rgba(20,20,27,.96);border:1px solid var(--line);border-radius:16px;padding:28px;box-shadow:0 20px 70px #0009}
+.brand{color:var(--red);font-weight:900;letter-spacing:.08em;font-size:20px}h1{font-size:23px;margin:18px 0 6px}p{color:var(--muted);line-height:1.55}.field{width:100%;background:#0e0e14;border:1px solid #373743;color:var(--text);border-radius:9px;padding:12px;margin:7px 0 15px;font:inherit}label{display:block;color:#d4d4dc;font-size:12px}.btn{width:100%;padding:12px;border:0;border-radius:9px;background:var(--red);color:white;font-weight:750;cursor:pointer}.btn:disabled{opacity:.55;cursor:wait}.status{margin-top:14px;padding:11px;background:#0d0d13;border:1px solid var(--line);border-radius:8px;white-space:pre-wrap;word-break:break-word}.small{font-size:11px;margin-top:20px}
+</style></head>
+<body><main>
+<div class="brand">🐉 DRAGONBASE</div>
+<h1>Descarga segura de documentos</h1>
+<p>Introduce el identificador del informe y el código de un solo uso que recibiste por correo. El código vence en 24 o 48 horas y queda invalidado después de la primera descarga.</p>
+<form id="form">
+<label for="report">ID del informe</label><input class="field" id="report" required autocomplete="off">
+<label for="code">Código de descarga</label><input class="field" id="code" required minlength="32" maxlength="128" autocomplete="one-time-code" spellcheck="false">
+<button class="btn" id="submit">Validar y descargar PDF cifrado</button>
+</form>
+<div class="status" id="status" role="status">El código no se muestra en el documento ni se almacena en texto plano.</div>
+<p class="small">Necesitarás además la contraseña de apertura AES-256 entregada al propietario verificado por un canal separado. La contraseña del PDF no puede revocarse en una copia descargada; el código de descarga sí es de un solo uso.</p>
+</main>
+<script>
+const params=new URLSearchParams(location.search);document.getElementById('report').value=params.get('report_id')||'';
+const form=document.getElementById('form'),btn=document.getElementById('submit'),status=document.getElementById('status');
+form.addEventListener('submit',async ev=>{ev.preventDefault();const report=document.getElementById('report').value.trim(),code=document.getElementById('code').value.trim();if(!report||!code)return;btn.disabled=true;status.textContent='Validando código y preparando descarga…';try{const r=await fetch(`/api/v1/public/reports/${encodeURIComponent(report)}/download`,{method:'POST',headers:{'Content-Type':'application/json','Cache-Control':'no-store'},cache:'no-store',body:JSON.stringify({access_code:code})});if(!r.ok){const data=await r.json().catch(()=>({}));throw new Error(data.detail||`No se pudo descargar el informe (HTTP ${r.status}).`)}const blob=await r.blob();if(blob.type!=='application/pdf')throw new Error('El servidor no entregó un PDF válido.');const disp=r.headers.get('Content-Disposition')||'',match=disp.match(/filename="?([^";]+)"?/i),filename=match?.[1]||'DragonBase_Informe_Protegido.pdf';const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);document.getElementById('code').value='';const fingerprint=r.headers.get('X-DragonBase-Report-SHA256')||'no disponible';status.textContent='Descarga completada. El código ha quedado invalidado y no puede volver a utilizarse. Huella SHA-256: '+fingerprint+'. Abre el PDF con la contraseña AES-256 que te proporcionó el propietario verificado.';}catch(e){status.textContent=e.message;}finally{btn.disabled=false}});
+</script></body></html>

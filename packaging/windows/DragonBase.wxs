@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <Package Id="DragonBase.Studio"
+           Name="DragonBase Studio"
+           Manufacturer="DragonBase"
+           Version="0.10.0"
+           UpgradeCode="2ABEA58B-7A73-4A89-A8AF-DA5A4B8F75CE"
+           Language="1034"
+           Scope="perMachine"
+           Platform="x64">
+    <MajorUpgrade DowngradeErrorMessage="Ya existe una versión más reciente de DragonBase instalada." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Icon Id="DragonBaseIcon" SourceFile="$(var.SourceDir)\DragonBase_Dragon_Icon.ico" />
+    <Property Id="ARPPRODUCTICON" Value="DragonBaseIcon" />
+
+    <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="DragonBase">
+        <Files Include="$(var.SourceDir)\**" />
+      </Directory>
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="ProgramMenuDir" Name="DragonBase">
+        <Component Id="StartMenuShortcuts">
+          <Shortcut Id="DragonBaseStudioShortcut"
+                    Name="DragonBase Studio"
+                    Description="Iniciar DragonBase Studio y PostgreSQL 19"
+                    Target="[INSTALLFOLDER]DragonBaseLauncher.exe"
+                    WorkingDirectory="INSTALLFOLDER"
+                    Icon="DragonBaseIcon" />
+          <Shortcut Id="DragonBaseConfigureShortcut"
+                    Name="Configurar DragonBase"
+                    Target="[SystemFolder]cmd.exe"
+                    Arguments="/c &quot;[INSTALLFOLDER]CONFIGURAR_DRAGONBASE.bat&quot;"
+                    WorkingDirectory="INSTALLFOLDER" />
+          <RemoveFolder Id="RemoveProgramMenuDir" On="uninstall" />
+          <RegistryValue Root="HKLM"
+                         Key="Software\DragonBase\Studio"
+                         Name="Installed"
+                         Type="integer"
+                         Value="1"
+                         KeyPath="yes" />
+        </Component>
+      </Directory>
+    </StandardDirectory>
+
+    <StandardDirectory Id="DesktopFolder">
+      <Component Id="DesktopShortcut">
+        <Shortcut Id="DragonBaseDesktopShortcut"
+                  Name="DragonBase Studio"
+                  Description="Iniciar DragonBase Studio"
+                  Target="[INSTALLFOLDER]DragonBaseLauncher.exe"
+                  WorkingDirectory="INSTALLFOLDER"
+                  Icon="DragonBaseIcon" />
+        <RegistryValue Root="HKLM"
+                       Key="Software\DragonBase\Studio"
+                       Name="DesktopShortcut"
+                       Type="integer"
+                       Value="1"
+                       KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+  </Package>
+</Wix>

@@ -1,0 +1,22 @@
+# Resultados y límites conocidos
+
+## Validación de la copia de trabajo previa
+
+- pytest: 34 aprobadas y 3 omitidas.
+- `scripts/validate_project.py`: aprobado.
+- `python -m compileall`: aprobado.
+- Sintaxis de los archivos JavaScript: aprobada.
+- Sintaxis de JavaScript inline de `DragonBase.html`: aprobada.
+- `scripts/frontend_mock_test.py`: falló en una aserción que esperaba el texto `PostgreSQL` en `.topstatus`. No se conoce la causa definitiva y no se declara corregido.
+
+Las tres pruebas omitidas requerían `psycopg` y variables de entorno de integración. Estas pruebas no verificaron la base PostgreSQL del equipo del usuario ni el aislamiento entre cuentas reales.
+
+## Funciones que no se deben marcar como concluidas por esta actualización
+
+- Aislamiento real entre dos o más cuentas simultáneas en distintos dispositivos.
+- RLS individual por fila en todos los canales, incluido Realtime.
+- Runtime aislado para Edge Functions.
+- Hosting integrado y notificaciones Push.
+- Exposición remota a internet con dominio, TLS y endurecimiento de red.
+
+La pantalla nueva ofrece diagnósticos básicos; no sustituye pruebas de seguridad, pruebas de carga ni una auditoría de producción.
