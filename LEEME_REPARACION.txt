@@ -1,0 +1,46 @@
+# DragonBase — reparación localizada de informes seguros
+
+## Alcance
+Este paquete contiene únicamente los archivos que requieren cambios:
+- `app/main.py`
+- `frontend/dragonbase-bridge.js`
+- `frontend/dragonbase-modules.js`
+
+No reemplaza el proyecto completo. No modifica SMTP, contraseñas, `.env`, PostgreSQL, migraciones, PDF/AES, ni la interfaz HTML.
+
+## Diagnóstico del código original
+La ruta administrativa y el flujo frontend están conectados correctamente:
+- El módulo usa `/projects/{project_id}/reports/secure/request`.
+- El puente antepone `/api/v1` y agrega `X-DragonBase-Key`.
+- El backend genera el OTP y llama a `_send_report_email(owner_email, ...)` después de generar el PDF y guardar el vault.
+
+La inspección estática no permite demostrar qué excepción concreta ocurrió en la ejecución real. Para identificarla de forma concluyente hace falta la respuesta HTTP y el registro Uvicorn de una solicitud fallida. No se atribuye el problema a Gmail porque las pruebas SMTP independientes indicadas por el propietario son satisfactorias.
+
+Defectos reproducibles en el código:
+1. La captura de envío inicial solo trataba `HTTPException`. Una excepción inesperada podía dejar una fila pendiente y un evento de generación aunque no hubiera confirmación SMTP.
+2. El evento `report.pdf_generated` se escribía dentro del generador PDF antes de que el vault y el envío inicial quedaran confirmados.
+3. El puente convertía `detail` de FastAPI directamente a `Error`; cuando era un objeto/lista, podía mostrarse `[object Object]`.
+4. El frontend daba por válida cualquier respuesta JSON del endpoint sin verificar `report_id` y `status`.
+
+## Cambios aplicados
+- El vault y los eventos de auditoría de solicitud/generación se escriben en una misma transacción.
+- El OTP se envía explícitamente a `owner_email` normalizado.
+- Si SMTP no confirma el envío, se elimina el vault pendiente y los eventos de éxito, y se registra únicamente la etapa y clase de error. No se registran OTP, contraseñas ni secretos.
+- El backend devuelve error en vez de un falso éxito.
+- El puente interpreta errores HTTP de texto, objetos y listas de validación.
+- El frontend solo muestra aceptación SMTP cuando recibe `report_id`, `pending_owner_verification` y el correo enmascarado.
+- La verificación solo se presenta como completada cuando el backend devuelve `status=ready`.
+
+## Instalación en Windows
+1. Detén DragonBase.
+2. Haz una copia de seguridad de los tres archivos actuales.
+3. Extrae este ZIP sobre la carpeta raíz del proyecto `DragonBase_Native_PG19`, conservando las carpetas `app` y `frontend`.
+4. No ejecutes migraciones: este parche no cambia el esquema.
+5. Ejecuta las comprobaciones indicadas en la conversación y vuelve a iniciar DragonBase.
+
+## Validación ejecutada en este entorno
+- `app/main.py`: análisis sintáctico Python correcto.
+- `dragonbase-bridge.js`: `node --check` correcto.
+- `dragonbase-modules.js`: `node --check` correcto.
+- `tests/test_reporting.py`: 3 pruebas aprobadas.
+- No se ejecutó la integración completa con PostgreSQL ni el envío Gmail real desde este entorno. Por ello el flujo no se declara certificado en producción.

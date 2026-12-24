@@ -1,0 +1,63 @@
+DRAGONBASE - REFRESCO DE INTERFAZ INSPIRADO EN SUPABASE
+=======================================================
+
+Qué se identificó
+-----------------
+La captura compartida muestra el lanzador de Windows (packaging/windows/launcher.py),
+no el Studio completo. El lanzador anterior era una ventana Tkinter básica con ocho
+botones que invocaban scripts PowerShell. La interfaz de trabajo real está en
+frontend/DragonBase.html y se comunica con dragonbase-bridge.js y
+dragonbase-modules.js.
+
+Qué cambia este parche
+----------------------
+1. frontend/DragonBase.html
+   - Reorganiza selector de proyecto en un bloque Workspace en la parte superior
+     de la barra lateral.
+   - Añade breadcrumb DragonBase / Studio y etiqueta LOCAL.
+   - Refina navegación, paneles, tarjetas, tablas, campos y SQL Studio.
+   - Mantiene el logo, color rojo DragonBase y el estado PostgreSQL 19.
+   - Conserva todos los IDs y los scripts funcionales existentes.
+
+2. packaging/windows/launcher.py
+   - Cambia la ventana inicial a un centro de control tipo consola de base de datos.
+   - Agrega navegación lateral, estado de API y PostgreSQL, panel principal y acciones.
+   - Conserva los mismos scripts de inicio, parada, configuración, respaldo, logs,
+     llave local y prueba del motor.
+   - Usa solo tkinter y bibliotecas estándar de Python.
+
+Aplicación
+----------
+1. Extrae el ZIP.
+2. Ejecuta APLICAR_INTERFAZ_SUPABASE.bat.
+3. Confirma o escribe la ruta raíz de tu proyecto DragonBase.
+4. El script crea respaldos en backups/interfaz-supabase-<fecha>.
+5. Reinicia DragonBase y actualiza el navegador con Ctrl+F5.
+
+Importante sobre el EXE
+-----------------------
+El Studio HTML actualizado se verá al reiniciar y refrescar.
+El lanzador Windows compilado (DragonBaseLauncher.exe) no cambia al editar
+launcher.py. Debe recompilarse con PyInstaller y después regenerarse el instalador
+MSI WiX 7 / artefacto DragonBase-Windows-MSI-PG19 de GitHub Actions para que la ventana inicial también adopte
+el nuevo diseño.
+
+Límites y seguridad
+-------------------
+- No se modifica app/main.py, app/extended.py, app/reporting.py ni las rutas API.
+- No se modifica PostgreSQL, ninguna migración, proyecto o tabla.
+- No se modifica .env ni se copia ninguna clave o contraseña.
+- No es una copia de marca de Supabase; adopta patrones de consola similares,
+  manteniendo la identidad visual propia de DragonBase.
+
+Validación realizada en este paquete
+------------------------------------
+- launcher.py: compilación sintáctica Python aprobada.
+- DragonBase.html: análisis estructural, un solo projectSelect y sin IDs duplicados.
+- JavaScript inline de DragonBase.html: node --check aprobado.
+- No se certifica una ejecución gráfica del lanzador en Windows ni la compilación
+  del EXE en este entorno.
+- El test Playwright frontend_mock_test.py no se completó en el entorno de
+  construcción por una restricción de sessionStorage en el documento about:blank;
+  el Studio mostró el modo prototipo en esa prueba. Esto no valida ni invalida
+  el funcionamiento de tu instalación real.

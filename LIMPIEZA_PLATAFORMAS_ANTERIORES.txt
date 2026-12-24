@@ -1,0 +1,33 @@
+LIMPIEZA DE ARCHIVOS DE PLATAFORMAS ANTERIORES
+
+El workflow activo de DragonBase queda exclusivamente para Windows PC.
+Para evitar ejecuciones duplicadas de flujos antiguos, mueve estos elementos fuera del repositorio o elimínalos después de respaldarlos:
+
+1. .github/workflows/ci-windows.yml
+   Es el workflow anterior. Si permanece en .github/workflows, GitHub Actions podría seguir ejecutándolo además del nuevo build dragonbase.yml.
+
+2. packaging/macos/
+3. docs/INSTALACION_MACOS.md
+
+No muevas ni elimines app/, frontend/, database/, scripts/ ni sdk/.
+No ejecutes migraciones por realizar esta limpieza.
+
+RECOMENDACIÓN DE RESPALDO EN POWERSHELL
+Desde la raíz del repositorio:
+
+$stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+$backup = Join-Path $env:TEMP "DragonBase-archivos-plataforma-anterior-$stamp"
+New-Item -ItemType Directory -Force -Path $backup | Out-Null
+
+if (Test-Path '.github/workflows/ci-windows.yml') {
+    Move-Item '.github/workflows/ci-windows.yml' $backup
+}
+if (Test-Path 'packaging/macos') {
+    Move-Item 'packaging/macos' $backup
+}
+if (Test-Path 'docs/INSTALACION_MACOS.md') {
+    Move-Item 'docs/INSTALACION_MACOS.md' $backup
+}
+
+El respaldo se conserva en %TEMP%. Mantén como único workflow de publicación:
+.github/workflows/build dragonbase.yml

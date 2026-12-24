@@ -1,0 +1,11 @@
+DRAGONBASE 0.10.0 · WINDOWS x64
+
+- Instalador: Windows Installer MSI construido con WiX 7.
+- Artefacto de GitHub Actions: DragonBaseSetup-0.10.0-x64.msi
+- Requiere PostgreSQL 19 x64 y Python 3.15 x64 preinstalados.
+- El MSI instala el launcher gráfico y el código de DragonBase Studio/API; no incluye PostgreSQL ni Python.
+- Configuración y secretos: %LOCALAPPDATA%\DragonBase\.env
+- Datos y respaldos permanecen fuera de la carpeta de instalación.
+
+Para compilar en Windows: .\packaging\windows\build-msi.ps1
+Para instalar: descarga el artefacto DragonBase-Windows-MSI-PG19 desde GitHub Actions y ejecuta el MSI.
